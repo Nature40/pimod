@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Errors after the chroot teardown, e.g. in `SHRINK`, now fail the build. Previously they were ignored and pimod exited with 0.
+- `ENV` values are no longer expanded within the image: `ENV P '/opt/bin:$PATH'` now sets the literal string `/opt/bin:$PATH`. Use double quotes to expand a value on the host when the Pifile is read.
 - The host's binfmt handlers enabled for QEMU are left enabled on teardown, as they are host-wide.
 - pidiff transfers ACLs and extended attributes (`--acls --xattrs`), e.g. file capabilities.
 - The Docker image is published as `latest` only from `master`; version tags publish their version tag, and pull requests only build the image.
