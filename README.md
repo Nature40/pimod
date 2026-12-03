@@ -89,6 +89,7 @@ Of course, Docker isn't really necessary and pimod can also be used on, e.g., a 
 ```sh
 sudo apt-get install \
   binfmt-support \
+  curl \
   exfatprogs \
   fdisk \
   file \
@@ -99,7 +100,6 @@ sudo apt-get install \
   qemu-user-static \
   rsync \
   unzip \
-  wget \
   xz-utils \
   units
 

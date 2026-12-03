@@ -9,6 +9,7 @@ RUN bash
 RUN apt-get update && \
   apt-get install -y \
   binfmt-support \
+  curl \
   exfatprogs \
   e2fsprogs \
   fdisk \
@@ -20,7 +21,6 @@ RUN apt-get update && \
   qemu-user-static \
   rsync \
   unzip \
-  wget \
   xz-utils \
   units
 

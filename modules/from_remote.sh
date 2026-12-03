@@ -18,7 +18,7 @@ from_remote_download() {
 
   mkdir -p "$(dirname "${path}")"
 
-  if ! wget --progress=dot:giga -O "${path}.part" "${url}"; then
+  if ! curl --fail --location --retry 3 --progress-bar -o "${path}.part" "${url}"; then
     rm -f "${path}.part"
     echo -e "\033[0;31m### Error: Downloading ${url} failed.\033[0m"
     return 1

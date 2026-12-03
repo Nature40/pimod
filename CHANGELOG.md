@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CACHE` and `UNCACHE` keep directories in the image, such as package manager caches, in `PIMOD_CACHE` across builds.
 - VS Code extension 0.1.2: highlights `CACHE` and `UNCACHE`.
 
+### Changed
+- Downloads use curl instead of wget. Hosts running pimod outside the Docker image or the GitHub Action need `curl` installed.
+
 ## [0.9.5] - 2026-12-03
 ### Added
 - Tests for `SHRINK` on MBR and GPT images (`tests/shrink.sh`) and for creating and applying pidiff updates (`tests/pidiff.sh`), run in CI.
