@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    The title is `${VERSION} - ${YYYY-MM-DD}` and the description is the section from this `CHANGELOG.md`, both taken from the `## [X.Y.Z] - YYYY-MM-DD` headline.
 
 ## [Unreleased]
+
+## [0.9.5] - 2026-12-03
 ### Added
 - Tests for `SHRINK` on MBR and GPT images (`tests/shrink.sh`) and for creating and applying pidiff updates (`tests/pidiff.sh`), run in CI.
 - VS Code extension 0.1.1: files named `Pifile` are recognized as Pifiles.
@@ -202,7 +204,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial release of a working version of pimod.
 
-[Unreleased]: https://github.com/Nature40/pimod/compare/v0.9.4...HEAD
+[Unreleased]: https://github.com/Nature40/pimod/compare/v0.9.5...HEAD
+[0.9.5]: https://github.com/Nature40/pimod/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/Nature40/pimod/compare/v0.9.3...v0.9.4
 [0.9.3]: https://github.com/Nature40/pimod/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/Nature40/pimod/compare/v0.9.1...v0.9.2
