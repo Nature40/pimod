@@ -188,6 +188,32 @@ $ dd if=Upgrade.img of=/dev/sdc bs=4M status=progress
 Further and more expressive examples are available in this repository's `./examples` directory.
 Please take a look and feel free to submit your own examples if they are covering a current blind spot.
 
+### Remote URLs and S3
+`FROM`, `INCLUDE` and `INSTALL` accept `http://`, `https://` and `ftp://` URLs as well as `s3://BUCKET/KEY` URLs to single objects in S3-compatible object storage.
+Remote files are downloaded on the host and cached locally (see `--cache` option).
+
+`s3://` URLs are configured with the standard AWS environment variables of the host:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `AWS_ENDPOINT_URL` | Endpoint, e.g., `https://nbg1.your-objectstorage.com` for Hetzner | AWS S3 in the region |
+| `AWS_REGION` or `AWS_DEFAULT_REGION` | Region used for signing, e.g., `nbg1` | `us-east-1` |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Credentials; without them, requests are not signed, e.g., for public buckets | – |
+
+```sh
+export AWS_ENDPOINT_URL=https://nbg1.your-objectstorage.com AWS_REGION=nbg1
+export AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
+sudo -E ./pimod.sh Pifile
+```
+
+```
+INSTALL 600 s3://my-bucket/models/model.onnx /opt/models/model.onnx
+```
+
+The keys are only used on the host and are not written to the image; like every environment variable of the host, they are visible to `RUN` and `HOST` commands.
+Downloaded objects are kept unencrypted in the cache.
+Only single objects are supported, not prefixes or "directories".
+
 ### Commands
 #### Stage independent
 ##### `INCLUDE PATH_TO_PIFILE`, `INCLUDE URL`

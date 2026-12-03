@@ -84,6 +84,34 @@ jobs:
       - name: INSTALL local files and URLs
         run: tests/install.sh
 
+  test-s3:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+
+    env:
+      RCLONE_VERSION: v1.71.2
+      RCLONE_SHA256: ab9fa5877cee91c64fdfd61a27028a458cf618b39259e5c371dc2ec34a12e415
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl python3 unzip
+          curl -fsSLo rclone.zip "https://downloads.rclone.org/${RCLONE_VERSION}/rclone-${RCLONE_VERSION}-linux-amd64.zip"
+          echo "${RCLONE_SHA256}  rclone.zip" | sha256sum -c -
+          sudo unzip -qj rclone.zip '*/rclone' -d /usr/local/bin
+          rm rclone.zip
+        shell: bash
+
+      - name: INSTALL s3 URLs
+        run: tests/s3.sh
+
   test-cache:
     runs-on: ${{ matrix.os }}
 

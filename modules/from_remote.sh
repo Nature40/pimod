@@ -4,8 +4,26 @@ fi
 
 # from_remote_valid checks if the given string indicates a valid URL.
 from_remote_valid() {
-  local schemeRegexp="^(https?|ftp)://.*"
+  local schemeRegexp="^(https?|ftp|s3)://.*"
   [[ $1 =~ $schemeRegexp ]]
+}
+
+# from_remote_s3_url prints the HTTPS URL of an s3://BUCKET/KEY URL at the
+# endpoint AWS_ENDPOINT_URL, or at AWS S3 if it is unset.
+# Usage: from_remote_s3_url URL
+from_remote_s3_url() {
+  local path="${1#s3://}"
+  local bucket="${path%%/*}"
+  local key="${path#*/}"
+  local region="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
+  local endpoint="${AWS_ENDPOINT_URL:-https://s3.${region}.amazonaws.com}"
+
+  if [[ -z "${bucket}" || "${key}" == "${path}" || -z "${key}" ]]; then
+    echo -e "\033[0;31m### Error: ${1} is not an s3://BUCKET/KEY URL.\033[0m" >&2
+    return 1
+  fi
+
+  echo "${endpoint%/}/${bucket}/${key}"
 }
 
 # from_remote_download downloads a URL to a path. The file is written to a
@@ -13,16 +31,36 @@ from_remote_valid() {
 # interrupted or failed download never leaves a truncated file in the cache.
 # A download that receives no data for 60 seconds is aborted and, like other
 # transient errors, retried.
+#
+# s3:// URLs are signed with AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, if
+# set. The keys are handed to curl as a config on stdin, so they do not show
+# up in the process list.
 # Usage: from_remote_download URL PATH
 from_remote_download() {
   local url="${1}"
   local path="${2}"
+  local request_url="${url}"
+  local config=""
+  local -a args=()
+
+  if [[ "${url}" == s3://* ]]; then
+    request_url="$(from_remote_s3_url "${url}")" || return 1
+
+    if [[ -n "${AWS_ACCESS_KEY_ID:-}" ]]; then
+      local user="${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY:-}"
+      user="${user//\\/\\\\}"
+      user="${user//\"/\\\"}"
+      config="user = \"${user}\""
+      args+=(--aws-sigv4 "aws:amz:${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}:s3")
+    fi
+  fi
 
   mkdir -p "$(dirname "${path}")"
 
-  if ! curl --fail --location --retry 3 --connect-timeout 30 \
+  if ! printf '%s\n' "${config}" | curl --config - "${args[@]}" \
+      --fail --location --retry 3 --connect-timeout 30 \
       --speed-limit 1 --speed-time 60 \
-      --progress-bar -o "${path}.part" "${url}"; then
+      --progress-bar -o "${path}.part" "${request_url}"; then
     rm -f "${path}.part"
     echo -e "\033[0;31m### Error: Downloading ${url} failed.\033[0m"
     return 1
@@ -32,11 +70,17 @@ from_remote_download() {
 }
 
 # from_remote_cache downloads a URL into PIMOD_CACHE unless it is already
-# cached. The cached file's path is stored in REMOTE_CACHE_PATH.
+# cached. The cached file's path is stored in REMOTE_CACHE_PATH. s3:// URLs
+# are cached below their endpoint's host, like the HTTPS URL they map to.
 # Usage: from_remote_cache URL
 from_remote_cache() {
   local url="${1}"
-  REMOTE_CACHE_PATH="${PIMOD_CACHE}/$(echo "${url}" | sed 's/.*:\/\///')"
+  local cache_url="${url}"
+
+  if [[ "${url}" == s3://* ]]; then
+    cache_url="$(from_remote_s3_url "${url}")" || return 1
+  fi
+  REMOTE_CACHE_PATH="${PIMOD_CACHE}/$(echo "${cache_url}" | sed 's/.*:\/\///')"
 
   if [ -f "${REMOTE_CACHE_PATH}" ]; then
     echo "Using cache: ${REMOTE_CACHE_PATH}"

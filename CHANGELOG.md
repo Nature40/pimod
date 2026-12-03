@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    The title is `${VERSION} - ${YYYY-MM-DD}` and the description is the section from this `CHANGELOG.md`, both taken from the `## [X.Y.Z] - YYYY-MM-DD` headline.
 
 ## [Unreleased]
+### Added
+- `FROM`, `INCLUDE` and `INSTALL` accept `s3://BUCKET/KEY` URLs. They are signed with the standard `AWS_*` environment variables and downloaded with curl, so no S3 client is needed.
 
 ## [0.10.0] - 2026-12-03
 ### Added
