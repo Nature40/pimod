@@ -11,6 +11,8 @@ from_remote_valid() {
 # from_remote_download downloads a URL to a path. The file is written to a
 # temporary ".part" file first and only moved into place once complete, so an
 # interrupted or failed download never leaves a truncated file in the cache.
+# A download that receives no data for 60 seconds is aborted and, like other
+# transient errors, retried.
 # Usage: from_remote_download URL PATH
 from_remote_download() {
   local url="${1}"
@@ -18,7 +20,9 @@ from_remote_download() {
 
   mkdir -p "$(dirname "${path}")"
 
-  if ! curl --fail --location --retry 3 --progress-bar -o "${path}.part" "${url}"; then
+  if ! curl --fail --location --retry 3 --connect-timeout 30 \
+      --speed-limit 1 --speed-time 60 \
+      --progress-bar -o "${path}.part" "${url}"; then
     rm -f "${path}.part"
     echo -e "\033[0;31m### Error: Downloading ${url} failed.\033[0m"
     return 1

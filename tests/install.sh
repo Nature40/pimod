@@ -32,16 +32,37 @@ echo "remote content" > srv/releases/file
 echo "local content" > local
 
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-# Serves srv and redirects /redirect to /releases/file, like GitHub release
-# downloads redirect to their storage.
+# Serves srv plus some special paths:
+# - /redirect redirects to /releases/file, like GitHub release downloads
+#   redirect to their storage,
+# - /truncated announces 100 bytes but closes the connection after 10,
+# - /flaky answers 503 on the first request and serves a file afterwards,
+# - /unavailable always answers 503.
 python3 - "${port}" > server.log 2>&1 <<'EOF' &
 import functools, http.server, sys
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    flaky_requests = 0
+
     def do_GET(self):
         if self.path == "/redirect":
             self.send_response(302)
             self.send_header("Location", "/releases/file")
+            self.end_headers()
+        elif self.path == "/truncated":
+            self.send_response(200)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            self.wfile.write(b"x" * 10)
+        elif self.path == "/flaky" and Handler.flaky_requests == 0:
+            Handler.flaky_requests += 1
+            self.send_response(503)
+            self.end_headers()
+        elif self.path == "/flaky":
+            self.path = "/releases/file"
+            super().do_GET()
+        elif self.path == "/unavailable":
+            self.send_response(503)
             self.end_headers()
         else:
             super().do_GET()
@@ -76,13 +97,30 @@ INSTALL "${url}" /dir/
 INSTALL "http://127.0.0.1:${port}/redirect" /redirected
 [[ "$(cat "${CHROOT_MOUNT}/redirected")" == "remote content" ]] || fail "redirect was not followed"
 
-# A missing URL fails and leaves nothing in the cache.
-missing="${PIMOD_CACHE}/127.0.0.1:${port}/releases/missing"
-if INSTALL "http://127.0.0.1:${port}/releases/missing" /missing; then
-  fail "INSTALL of a missing URL succeeded"
-fi
-[[ ! -e "${missing}" && ! -e "${missing}.part" ]] || fail "missing URL left a file in the cache"
-[[ ! -e "${CHROOT_MOUNT}/missing" ]] || fail "missing URL was installed"
+# A temporary server error is retried.
+INSTALL "http://127.0.0.1:${port}/flaky" /flaky
+[[ "$(cat "${CHROOT_MOUNT}/flaky")" == "remote content" ]] || fail "temporary server error was not retried"
+
+# install_fails URL checks that INSTALL of URL fails and leaves nothing in
+# the cache or the image.
+install_fails() {
+  local url="${1}"
+  local cached_path="${PIMOD_CACHE}/${url#*://}"
+
+  if INSTALL "${url}" /failed; then
+    fail "INSTALL of ${url} succeeded"
+  fi
+  [[ ! -e "${cached_path}" && ! -e "${cached_path}.part" ]] || fail "${url} left a file in the cache"
+  [[ ! -e "${CHROOT_MOUNT}/failed" ]] || fail "${url} was installed"
+}
+
+# Broken downloads fail: a missing file, a connection closed mid-download, a
+# lasting server error and a refused connection.
+install_fails "http://127.0.0.1:${port}/releases/missing"
+install_fails "http://127.0.0.1:${port}/truncated"
+install_fails "http://127.0.0.1:${port}/unavailable"
+closed_port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+install_fails "http://127.0.0.1:${closed_port}/releases/file"
 
 # Once cached, a URL is installed without the server.
 kill "${server_pid}"
