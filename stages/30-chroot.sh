@@ -4,6 +4,10 @@ pre_stage() {
   resolv_conf_setup
 }
 
+post_stage() {
+  cache_teardown
+}
+
 # INSTALL installs a given file or directory into the destination in the
 # image. The optionally permission mode (chmod) can be set as the first
 # parameter. A URL as SOURCE is downloaded to the cache first.
@@ -142,4 +146,35 @@ HOST() {
   cmd_env_subst="$(env_vars_subst "$@")"
 
   /bin/sh -c "$(env_vars_export_cmd) ${cmd_env_subst}"
+}
+
+# CACHE bind mounts a directory kept in the cache onto the given path in the
+# image, e.g., a package manager's cache, so its content is kept across
+# builds. The image's own content at that path is hidden until UNCACHE.
+#
+# Usage: CACHE /my/guest/path
+CACHE() {
+  echo -e "\033[0;32m### CACHE $*\033[0m"
+
+  if [[ "$#" -ne 1 ]]; then
+    echo -e "\033[0;31m### Error: CACHE PATH\033[0m"
+    return 1
+  fi
+
+  cache_mount "$1"
+}
+
+# UNCACHE unmounts a path mounted by CACHE. Cleanup steps, e.g.,
+# `apt-get clean`, should run after UNCACHE, so they do not clear the cache.
+#
+# Usage: UNCACHE /my/guest/path
+UNCACHE() {
+  echo -e "\033[0;32m### UNCACHE $*\033[0m"
+
+  if [[ "$#" -ne 1 ]]; then
+    echo -e "\033[0;31m### Error: UNCACHE PATH\033[0m"
+    return 1
+  fi
+
+  cache_umount "$1"
 }

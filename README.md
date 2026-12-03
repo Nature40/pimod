@@ -287,6 +287,40 @@ RUN bash -c 'hexdump /dev/urandom | head'
 ##### `HOST CMD [PARAMS...]`
 `HOST` executed a command on the local host and can be used to prepare files, cross-compile software, etc.
 
+##### `CACHE PATH`, `UNCACHE PATH`
+`CACHE` keeps a directory in the image across builds, e.g., a package manager's cache, so packages are not downloaded again on every build.
+It bind mounts `${PIMOD_CACHE}/mounts/PATH` (see `--cache` option) onto `PATH` in the image; the image's own content at `PATH` is hidden while the cache is mounted.
+`UNCACHE` unmounts it again.
+
+```
+CACHE /var/cache/apt/archives
+RUN apt-get install -y cowsay
+UNCACHE /var/cache/apt/archives
+
+RUN apt-get clean
+```
+
+Cleanup steps such as `apt-get clean` must run after `UNCACHE`, as they would otherwise clear the cache instead of the image's copy.
+Caches still mounted at the end of the chroot stage are unmounted there with a warning.
+
+`PATH` must be absolute and must not traverse a symlink in the image; use the symlink's target instead.
+If `PATH` does not exist in the image, an empty directory is left there.
+A new cache directory gets the owner and mode of the image's directory.
+
+Common package manager caches:
+
+| Package manager | Cache path | Keeps packages by default |
+|---|---|---|
+| apt (Debian, Raspberry Pi OS, Ubuntu) | `/var/cache/apt/archives` | `apt-get`: yes; `apt`: no (`APT::Keep-Downloaded-Packages`) |
+| pacman (Arch Linux ARM) | `/var/cache/pacman/pkg` | yes |
+| dnf (Fedora, RHEL) | `/var/cache/dnf` (dnf5: `/var/cache/libdnf5`) | no, needs `keepcache=1` |
+| zypper (openSUSE) | `/var/cache/zypp/packages` | no, needs `keeppackages` per repository |
+| apk (Alpine) | `/var/cache/apk` | only if the cache directory exists |
+| pip | `/root/.cache/pip` | yes |
+
+Two builds using the same cache at the same time can conflict, e.g., apt locks its archives directory.
+The cache grows without limit; run `apt-get autoclean` while it is mounted or delete `${PIMOD_CACHE}/mounts` to clear it.
+
 #### 4. Postprocess Stage
 ##### `ZERO`
 `ZERO` fills unused space in the filesystem with zeros.

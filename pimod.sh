@@ -11,6 +11,7 @@ while [ -h "$SCRIPT_SOURCE" ]; do
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_SOURCE")" >/dev/null && pwd)"
 
+. "$SCRIPT_DIR/modules/cache.sh"
 . "$SCRIPT_DIR/modules/chroot.sh"
 . "$SCRIPT_DIR/modules/env.sh"
 . "$SCRIPT_DIR/modules/error.sh"

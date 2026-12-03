@@ -101,7 +101,7 @@
 				</dict>
 			</dict>
 			<key>match</key>
-			<string>^\s*(?i:(INCLUDE|FROM|TO|INPLACE|PUMP|ADDPART|INSTALL|EXTRACT|PATH|WORKDIR|ENV|RUN|HOST|ZERO|SHRINK))\s</string>
+			<string>^\s*(?i:(INCLUDE|FROM|TO|INPLACE|PUMP|ADDPART|INSTALL|EXTRACT|PATH|WORKDIR|ENV|RUN|HOST|CACHE|UNCACHE|ZERO|SHRINK))\s</string>
 		</dict>
 		<dict>
 			<key>begin</key>

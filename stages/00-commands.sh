@@ -93,6 +93,14 @@ HOST() {
   :
 }
 
+CACHE() {
+  :
+}
+
+UNCACHE() {
+  :
+}
+
 ZERO() {
   :
 }

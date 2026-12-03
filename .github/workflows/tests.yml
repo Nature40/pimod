@@ -84,6 +84,20 @@ jobs:
       - name: INSTALL local files and URLs
         run: tests/install.sh
 
+  test-cache:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: CACHE and UNCACHE directories
+        run: sudo tests/cache.sh
+
   test-pidiff:
     runs-on: ${{ matrix.os }}
 

@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 - `INSTALL` accepts a URL as source. The file is downloaded on the host and cached in `PIMOD_CACHE`, like `FROM` images and `INCLUDE` Pifiles.
+- `CACHE` and `UNCACHE` keep directories in the image, such as package manager caches, in `PIMOD_CACHE` across builds.
+- VS Code extension 0.1.2: highlights `CACHE` and `UNCACHE`.
 
 ## [0.9.5] - 2026-12-03
 ### Added
