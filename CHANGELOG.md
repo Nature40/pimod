@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    The title is `${VERSION} - ${YYYY-MM-DD}` and the description is the section from this `CHANGELOG.md`, both taken from the `## [X.Y.Z] - YYYY-MM-DD` headline.
 
 ## [Unreleased]
+
+## [0.11.0] - 2026-12-03
 ### Added
 - `FROM`, `INCLUDE` and `INSTALL` accept `s3://BUCKET/KEY` URLs. They are signed with the standard `AWS_*` environment variables and downloaded with curl, so no S3 client is needed.
 - Releases come with an SPDX SBOM for each platform of the Docker image.
@@ -221,7 +223,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial release of a working version of pimod.
 
-[Unreleased]: https://github.com/Nature40/pimod/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Nature40/pimod/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Nature40/pimod/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Nature40/pimod/compare/v0.9.5...v0.10.0
 [0.9.5]: https://github.com/Nature40/pimod/compare/v0.9.4...v0.9.5
 [0.9.4]: https://github.com/Nature40/pimod/compare/v0.9.3...v0.9.4
