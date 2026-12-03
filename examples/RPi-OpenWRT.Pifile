@@ -1,16 +1,15 @@
-FROM http://downloads.openwrt.org/releases/18.06.5/targets/brcm2708/bcm2710/openwrt-18.06.5-brcm2708-bcm2710-rpi-3-ext4-factory.img.gz
+FROM https://downloads.openwrt.org/releases/25.12.6/targets/bcm27xx/bcm2710/openwrt-25.12.6-bcm27xx-bcm2710-rpi-3-ext4-factory.img.gz
 
 PUMP 10M
 
 # check validity of downloaded image
-RUN grep "OpenWrt 18.06.5 r7897-9d401013fc" /etc/os-release
+RUN grep "OpenWrt 25.12.6 r33311-981c978eff" /etc/os-release
 
 # test size of the image
-RUN sh -c 'df -P / | grep 266080'
+RUN sh -c 'df -P / | grep 110932'
 
-# test if opkg works
-RUN mkdir -p /var/lock/
-RUN opkg update
+# test if apk works
+RUN apk update
 
 # test if PATH extension works
 RUN sh -c 'printf "#!/bin/sh\necho hello\n" > /tmp/hello'

@@ -1,5 +1,5 @@
 # Test for the GitHub Action's `environment` input, run by .github/workflows/tests.yml.
-FROM http://downloads.openwrt.org/releases/18.06.5/targets/brcm2708/bcm2710/openwrt-18.06.5-brcm2708-bcm2710-rpi-3-ext4-factory.img.gz
+FROM https://downloads.openwrt.org/releases/25.12.6/targets/bcm27xx/bcm2710/openwrt-25.12.6-bcm27xx-bcm2710-rpi-3-ext4-factory.img.gz
 
 # NAME=value: set by the action, may contain spaces and further equals signs
 RUN sh -c 'test "$PIMOD_TEST_SET" = "value with spaces=and equals"'
