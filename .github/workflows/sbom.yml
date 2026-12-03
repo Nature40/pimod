@@ -1,0 +1,58 @@
+name: Generate SBOMs for a Docker image
+
+# Writes one SPDX SBOM per platform of nature40/pimod:TAG and uploads them as
+# the "sbom" artifact. With upload-to-release, they also replace the assets of
+# the GitHub release TAG, e.g. after the image was rebuilt.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Image tag and release, e.g. v0.9.4
+        type: string
+        required: true
+      upload-to-release:
+        description: Upload the SBOMs to the existing GitHub release
+        type: boolean
+        default: false
+
+env:
+  DOCKER_IMAGE: nature40/pimod
+
+# No permissions block: the caller grants them, contents: write only when
+# uploading to the release.
+jobs:
+  sbom:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Download Syft
+        id: syft
+        uses: anchore/sbom-action/download-syft@v0
+
+      # Same platforms as in dockerhub.yml.
+      - name: Generate SBOMs
+        env:
+          SYFT: ${{ steps.syft.outputs.cmd }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir sbom
+          for platform in linux/amd64 linux/arm64 linux/arm/v7; do
+            arch="${platform#linux/}"
+            arch="${arch//\//}"
+            "$SYFT" scan "registry:${DOCKER_IMAGE}:${TAG}" --platform "$platform" \
+              -o "spdx-json=sbom/pimod-${TAG}-${arch}.spdx.json"
+          done
+          ls -l sbom
+
+      - name: Upload SBOMs as artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: sbom/
+
+      - name: Upload SBOMs to the release
+        if: inputs.upload-to-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" sbom/* --clobber --repo "$GITHUB_REPOSITORY"

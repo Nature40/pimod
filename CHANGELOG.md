@@ -12,12 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 3. Create a commit for the release.
 4. Create a (signed) git tag in the form of `vX.Y.Z`, e.g., `v0.1.0` or `v1.2.3`.
 5. Push both the commit and the tag.
-6. The `release` workflow creates the GitHub release for the pushed tag.
+6. The `release` workflow builds and pushes the Docker image `nature40/pimod:vX.Y.Z`, generates its SBOMs and creates the GitHub release for the pushed tag with the SBOMs attached.
    The title is `${VERSION} - ${YYYY-MM-DD}` and the description is the section from this `CHANGELOG.md`, both taken from the `## [X.Y.Z] - YYYY-MM-DD` headline.
 
 ## [Unreleased]
 ### Added
 - `FROM`, `INCLUDE` and `INSTALL` accept `s3://BUCKET/KEY` URLs. They are signed with the standard `AWS_*` environment variables and downloaded with curl, so no S3 client is needed.
+- Releases come with an SPDX SBOM for each platform of the Docker image.
+- The Docker images `latest` and the newest release are scanned daily and rebuilt when a fix for a high or critical vulnerability is available.
+
+### Changed
+- Docker images are always built from the current base image, without build cache, so they include the latest Debian security updates.
+- GitHub Actions are updated by Dependabot instead of Renovate.
 
 ## [0.10.0] - 2026-12-03
 ### Added

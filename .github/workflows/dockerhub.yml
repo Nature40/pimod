@@ -1,16 +1,35 @@
 name: Build and upload DockerHub image
 
-# Images are published for the default branch and version tags only. Pull
-# requests build the image without publishing it.
+# Images are published for the default branch only. Pull requests build the
+# image without publishing it. Version tags are built by the release workflow,
+# and the security workflow rebuilds images with known fixable vulnerabilities;
+# both call this workflow with an explicit ref and image tag.
 on:
   push:
     branches: [master]
-    tags: ["v*"]
   pull_request:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to build
+        type: string
+        required: true
+      tag:
+        description: Image tag to push, e.g. latest or v0.9.4
+        type: string
+        required: true
+    secrets:
+      DOCKERHUB_TOKEN:
+        required: true
 
 env:
   DOCKERHUB_USER: hoechst
   DOCKER_IMAGE: nature40/pimod
+  # "latest" follows the default branch.
+  DEFAULT_TAGS: |
+    type=raw,value=latest,enable={{is_default_branch}}
+    type=ref,event=branch
+    type=ref,event=pr
 
 permissions:
   contents: read
@@ -23,6 +42,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: .
+          ref: ${{ inputs.ref }}
 
       - name: Log in to Docker Hub
         if: github.event_name != 'pull_request'
@@ -32,8 +52,6 @@ jobs:
           username: ${{ env.DOCKERHUB_USER}}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # "latest" follows the default branch; version tags get their own tag,
-      # e.g. nature40/pimod:v0.9.4.
       - name: Extract metadata (tags, labels) for Docker
         id: meta
         uses: docker/metadata-action@v6
@@ -41,11 +59,7 @@ jobs:
           images: ${{ env.DOCKER_IMAGE }}
           flavor: |
             latest=false
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=ref,event=branch
-            type=ref,event=tag
-            type=ref,event=pr
+          tags: ${{ inputs.tag && format('type=raw,value={0}', inputs.tag) || env.DEFAULT_TAGS }}
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4
@@ -53,11 +67,17 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      # Always start from the current base image and rerun apt-get, so every
+      # build picks up the latest Debian security updates.
       - name: Build and push Docker image
         uses: docker/build-push-action@v7
         with:
           context: .
           push: ${{ github.event_name != 'pull_request' }}
+          pull: true
+          no-cache: true
+          sbom: true
+          provenance: mode=max
           platforms: linux/amd64,linux/arm64,linux/arm/v7
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

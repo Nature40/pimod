@@ -1,0 +1,106 @@
+name: Scan and rebuild DockerHub image
+
+# Scans nature40/pimod:latest and the image of the newest release for
+# high or critical vulnerabilities that have a fix available. A finding
+# triggers a rebuild of that image, which pulls in the fixed packages.
+# Findings are listed under Security, Code scanning.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+env:
+  DOCKER_IMAGE: nature40/pimod
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      security-events: write
+    outputs:
+      release: ${{ steps.release.outputs.tag }}
+      vulnerable-latest: ${{ steps.scan-latest.outcome == 'failure' }}
+      vulnerable-release: ${{ steps.scan-release.outcome == 'failure' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Find newest release
+        id: release
+        run: |
+          tag="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)"
+          echo "Newest release: ${tag:-none}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      # Fails, and thereby marks the image as vulnerable, on a fixable finding
+      # of at least severity-cutoff.
+      - name: Scan latest
+        id: scan-latest
+        continue-on-error: true
+        uses: anchore/scan-action@v7
+        with:
+          image: ${{ env.DOCKER_IMAGE }}:latest
+          only-fixed: true
+          severity-cutoff: high
+          output-format: sarif
+          output-file: latest.sarif
+
+      - name: Upload findings for latest
+        if: ${{ !cancelled() && hashFiles('latest.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: latest.sarif
+          category: docker-latest
+
+      - name: Scan ${{ steps.release.outputs.tag }}
+        id: scan-release
+        if: steps.release.outputs.tag != ''
+        continue-on-error: true
+        uses: anchore/scan-action@v7
+        with:
+          image: ${{ env.DOCKER_IMAGE }}:${{ steps.release.outputs.tag }}
+          only-fixed: true
+          severity-cutoff: high
+          output-format: sarif
+          output-file: release.sarif
+
+      - name: Upload findings for ${{ steps.release.outputs.tag }}
+        if: ${{ !cancelled() && hashFiles('release.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: release.sarif
+          category: docker-release
+
+  rebuild-latest:
+    needs: scan
+    if: needs.scan.outputs.vulnerable-latest == 'true'
+    uses: ./.github/workflows/dockerhub.yml
+    with:
+      ref: master
+      tag: latest
+    secrets: inherit
+
+  rebuild-release:
+    needs: scan
+    if: needs.scan.outputs.vulnerable-release == 'true'
+    uses: ./.github/workflows/dockerhub.yml
+    with:
+      ref: refs/tags/${{ needs.scan.outputs.release }}
+      tag: ${{ needs.scan.outputs.release }}
+    secrets: inherit
+
+  # Keep the release's SBOMs in line with the rebuilt image.
+  sbom-release:
+    needs: [scan, rebuild-release]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sbom.yml
+    with:
+      tag: ${{ needs.scan.outputs.release }}
+      upload-to-release: true

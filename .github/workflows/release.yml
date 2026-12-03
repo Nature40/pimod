@@ -1,21 +1,26 @@
 name: Create GitHub release
 
+# Builds and pushes the Docker image for the tag, generates its SBOMs and
+# creates the GitHub release with the SBOMs attached.
 on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  notes:
     runs-on: ubuntu-26.04
+    outputs:
+      title: ${{ steps.notes.outputs.title }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
       - name: Extract release notes from CHANGELOG.md
+        id: notes
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -29,7 +34,7 @@ jobs:
             exit 1
           fi
           date="${heading##* - }"
-          echo "RELEASE_TITLE=${version} - ${date}" >> "$GITHUB_ENV"
+          echo "title=${version} - ${date}" >> "$GITHUB_OUTPUT"
 
           # Everything between this heading and the next '## ' heading.
           awk -v h="$heading" '
@@ -44,12 +49,43 @@ jobs:
           fi
           cat release-notes.md
 
+      - name: Upload release notes
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  docker:
+    needs: notes
+    uses: ./.github/workflows/dockerhub.yml
+    with:
+      ref: ${{ github.ref }}
+      tag: ${{ github.ref_name }}
+    secrets: inherit
+
+  sbom:
+    needs: docker
+    uses: ./.github/workflows/sbom.yml
+    with:
+      tag: ${{ github.ref_name }}
+
+  release:
+    needs: [notes, sbom]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download release notes and SBOMs
+        uses: actions/download-artifact@v8
+
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
+          TITLE: ${{ needs.notes.outputs.title }}
         run: |
-          gh release create "$TAG" \
+          gh release create "$TAG" sbom/* \
+            --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
-            --title "$RELEASE_TITLE" \
-            --notes-file release-notes.md
+            --title "$TITLE" \
+            --notes-file release-notes/release-notes.md

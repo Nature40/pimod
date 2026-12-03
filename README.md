@@ -63,6 +63,9 @@ There are pre-built images available on [Docker Hub](https://hub.docker.com/r/na
 docker pull nature40/pimod
 ```
 
+`latest` and the newest release are checked for known vulnerabilities daily and rebuilt when fixed packages are available.
+Each GitHub release lists the image's SBOMs.
+
 Alternatively, you can simply build the image yourself locally.
 This is essential for development, among other things:
 
