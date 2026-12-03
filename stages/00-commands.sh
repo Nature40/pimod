@@ -24,23 +24,12 @@ post_stage() {
 INCLUDE() {
   local target="${1}"
   local filename
-  local cached_file
 
   # Check if it's a URL
   if from_remote_valid "${target}"; then
     # Download to cache
-    local url_path
-    url_path=$(echo "${target}" | sed 's/.*:\/\///')
-    cached_file="${PIMOD_CACHE}/${url_path}"
-
-    if [ -f "${cached_file}" ]; then
-      echo "Using cached Pifile: ${cached_file}"
-    else
-      echo "Fetching remote Pifile: ${target}"
-      from_remote_download "${target}" "${cached_file}" || return 1
-    fi
-
-    filename="${cached_file}"
+    from_remote_cache "${target}" || return 1
+    filename="${REMOTE_CACHE_PATH}"
   else
     # Local file - remove .Pifile extension if present
     filename="${target%.*}"

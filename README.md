@@ -235,9 +235,19 @@ This is an alternative to `FROM` and `TO`.
 `PUMP` appends a partition of the size (suffixes K, M, G are allowed) using a partion type and file system (ext4, exfat, ...).
 
 #### 3. Chroot Stage
-##### `INSTALL <MODE> SOURCE DEST`
+##### `INSTALL <MODE> SOURCE DEST`, `INSTALL <MODE> URL DEST`
 `INSTALL` installs a given file or directory into the destination in the image.
 The optionally permission mode (*chmod*) can be set as the first parameter.
+
+`INSTALL` can also accept a URL as its source, e.g., a release file.
+The file is downloaded on the host, so the image does not need `curl` or `wget`, and cached locally (see `--cache` option) like `FROM` images and `INCLUDE` Pifiles.
+As the URL is the cache key, this suits URLs whose content does not change, such as versioned release files; a URL like `.../releases/latest/download/...` keeps using the first cached copy until it is deleted from the cache.
+A local source starting with `http://`, `https://` or `ftp://` is treated as a URL.
+
+```
+INSTALL https://github.com/example/foo/releases/download/1.2.3/foo_1.2.3_arm64.deb /tmp/foo.deb
+INSTALL 755 https://github.com/example/bar/releases/download/v1.0/bar-linux-arm64 /usr/bin/bar
+```
 
 ##### `EXTRACT SOURCE DEST`
 `EXTRACT` copies a given file or directory from the image to the destination.

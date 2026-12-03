@@ -6,9 +6,9 @@ pre_stage() {
 
 # INSTALL installs a given file or directory into the destination in the
 # image. The optionally permission mode (chmod) can be set as the first
-# parameter.
+# parameter. A URL as SOURCE is downloaded to the cache first.
 #
-# Usage: INSTALL [MODE] SOURCE DEST
+# Usage: INSTALL [MODE] SOURCE|URL DEST
 INSTALL() {
   echo -e "\033[0;32m### INSTALL $*\033[0m"
 
@@ -31,6 +31,11 @@ INSTALL() {
       return 1
       ;;
   esac
+
+  if from_remote_valid "${src}"; then
+    from_remote_cache "${src}" || return 1
+    src="${REMOTE_CACHE_PATH}"
+  fi
 
   if [[ -d "${src}" ]]; then
     cp -r -T -P --preserve=mode "${src}" "${CHROOT_MOUNT}/${dst}"

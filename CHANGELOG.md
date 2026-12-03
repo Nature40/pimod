@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    The title is `${VERSION} - ${YYYY-MM-DD}` and the description is the section from this `CHANGELOG.md`, both taken from the `## [X.Y.Z] - YYYY-MM-DD` headline.
 
 ## [Unreleased]
+### Added
+- `INSTALL` accepts a URL as source. The file is downloaded on the host and cached in `PIMOD_CACHE`, like `FROM` images and `INCLUDE` Pifiles.
 
 ## [0.9.5] - 2026-12-03
 ### Added

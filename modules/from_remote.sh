@@ -27,6 +27,21 @@ from_remote_download() {
   mv "${path}.part" "${path}"
 }
 
+# from_remote_cache downloads a URL into PIMOD_CACHE unless it is already
+# cached. The cached file's path is stored in REMOTE_CACHE_PATH.
+# Usage: from_remote_cache URL
+from_remote_cache() {
+  local url="${1}"
+  REMOTE_CACHE_PATH="${PIMOD_CACHE}/$(echo "${url}" | sed 's/.*:\/\///')"
+
+  if [ -f "${REMOTE_CACHE_PATH}" ]; then
+    echo "Using cache: ${REMOTE_CACHE_PATH}"
+  else
+    echo "Fetching remote: ${url}"
+    from_remote_download "${url}" "${REMOTE_CACHE_PATH}" || return 1
+  fi
+}
+
 # apply_creation_mode sets a regular file to the mode a shell redirect would
 # have used under the current umask. mktemp creates 0600, and writing into
 # that existing file keeps 0600; mv and cp cannot add permission bits later.
@@ -55,20 +70,10 @@ unarchive_image() {
 
 # from_remote_fetch tries to fetch a remote image and uses it for FROM.
 from_remote_fetch() {
-  local url
-  local url_path
   local download_path
 
-  url="${1}"
-  url_path=$(echo "${url}" | sed 's/.*:\/\///')
-  download_path="${PIMOD_CACHE}/${url_path}"
-
-  if [ -f "${download_path}" ]; then
-    echo "Using cache: ${download_path}"
-  else
-    echo "Fetching remote: ${url}"
-    from_remote_download "${url}" "${download_path}" || return 1
-  fi
+  from_remote_cache "${1}" || return 1
+  download_path="${REMOTE_CACHE_PATH}"
 
   local tmpfile
   local mime
