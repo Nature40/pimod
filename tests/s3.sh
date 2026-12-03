@@ -39,11 +39,14 @@ free_port() {
 # serve DIR PORT [AUTH_KEY] serves DIR as S3, with buckets as directories.
 serve() {
   rclone serve s3 --addr "127.0.0.1:${2}" ${3:+--auth-key "${3}"} "${1}" > "${1}.log" 2>&1 &
-  pids+=($!)
-  for _ in $(seq 50); do
+  local pid=$!
+  pids+=("${pid}")
+  for _ in $(seq 300); do
     curl -s -o /dev/null "http://127.0.0.1:${2}/" && return
+    kill -0 "${pid}" 2>/dev/null || break
     sleep 0.1
   done
+  cat "${1}.log"
   fail "S3 server on port ${2} did not start"
 }
 
