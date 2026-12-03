@@ -5,6 +5,7 @@ Reconfigure Raspberry Pi images with an easy, Docker-like configuration file.
 pimod mounts a copy of an existing SD card image, for example Raspberry Pi OS, OpenWrt or a Jetson image, and modifies it inside a QEMU chroot. ARM code from the image runs on any host, such as an x86_64 laptop or a CI runner. The steps are written in a **Pifile**, a recipe inspired by the Dockerfile.
 
 - Source, documentation and issues: https://github.com/Nature40/pimod
+- The same images are available as `ghcr.io/nature40/pimod`
 - Releases and changelog: https://github.com/Nature40/pimod/releases
 
 ## Example Pifile

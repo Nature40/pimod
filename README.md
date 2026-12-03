@@ -1,7 +1,7 @@
 # pimod
 [![CI: Tests](https://github.com/Nature40/pimod/actions/workflows/tests.yml/badge.svg)](https://github.com/Nature40/pimod/actions/workflows/tests.yml)
 [![CI: Shellcheck](https://github.com/Nature40/pimod/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/Nature40/pimod/actions/workflows/shellcheck.yml)
-[![CI: Build and upload DockerHub image](https://github.com/Nature40/pimod/actions/workflows/dockerhub.yml/badge.svg)](https://github.com/Nature40/pimod/actions/workflows/dockerhub.yml)
+[![CI: Build and upload Docker image](https://github.com/Nature40/pimod/actions/workflows/dockerhub.yml/badge.svg)](https://github.com/Nature40/pimod/actions/workflows/dockerhub.yml)
 [![Docker Hub: Version](https://img.shields.io/docker/v/nature40/pimod?color=blue&label=Docker%20Hub&logo=docker&logoColor=lightgrey&sort=semver)](https://hub.docker.com/r/nature40/pimod/tags)
 
 Reconfigure Raspberry Pi images with an easy, Docker-like configuration file.
@@ -57,9 +57,11 @@ Options:
 
 ### Docker
 #### Getting or Building the Docker Image
-There are pre-built images available on [Docker Hub](https://hub.docker.com/r/nature40/pimod):
+There are pre-built images available on [GitHub Container Registry](https://github.com/Nature40/pimod/pkgs/container/pimod) and, with the same tags, on [Docker Hub](https://hub.docker.com/r/nature40/pimod):
 
 ```sh
+docker pull ghcr.io/nature40/pimod
+# or
 docker pull nature40/pimod
 ```
 
@@ -79,8 +81,11 @@ docker build -t nature40/pimod .
 Afterwards, the Docker image can either be used by `docker` or `docker compose`:
 
 ```sh
-# Using Docker:
-docker run --rm --privileged -v $PWD:/pimod nature40/pimod pimod.sh examples/RPi-OpenWRT.Pifile
+# Using Docker, run from the directory containing the Pifile:
+docker run --rm --privileged -v "$PWD":/work -w /work ghcr.io/nature40/pimod pimod.sh Pifile
+
+# Using Docker from within this repository, with local changes to pimod:
+docker run --rm --privileged -v "$PWD":/pimod nature40/pimod pimod.sh examples/RPi-OpenWRT.Pifile
 
 # Using Docker Compose:
 docker compose run pimod pimod.sh examples/RPi-OpenWRT.Pifile

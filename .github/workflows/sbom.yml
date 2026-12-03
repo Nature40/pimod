@@ -1,6 +1,6 @@
 name: Generate SBOMs for a Docker image
 
-# Writes one SPDX SBOM per platform of nature40/pimod:TAG and uploads them as
+# Writes one SPDX SBOM per platform of ghcr.io/nature40/pimod:TAG and uploads them as
 # the "sbom" artifact. With upload-to-release, they also replace the assets of
 # the GitHub release TAG, e.g. after the image was rebuilt.
 on:
@@ -16,14 +16,21 @@ on:
         default: false
 
 env:
-  DOCKER_IMAGE: nature40/pimod
+  DOCKER_IMAGE: ghcr.io/nature40/pimod
 
-# No permissions block: the caller grants them, contents: write only when
-# uploading to the release.
+# No permissions block: the caller grants them, packages: read to pull the
+# image and contents: write only when uploading to the release.
 jobs:
   sbom:
     runs-on: ubuntu-26.04
     steps:
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Download Syft
         id: syft
         uses: anchore/sbom-action/download-syft@v0

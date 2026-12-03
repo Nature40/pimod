@@ -1,8 +1,9 @@
-name: Scan and rebuild DockerHub image
+name: Scan and rebuild Docker image
 
-# Scans nature40/pimod:latest and the image of the newest release for
+# Scans ghcr.io/nature40/pimod:latest and the image of the newest release for
 # high or critical vulnerabilities that have a fix available. A finding
-# triggers a rebuild of that image, which pulls in the fixed packages.
+# triggers a rebuild of that image, which pulls in the fixed packages and
+# pushes it to GitHub Container Registry and Docker Hub alike.
 # Findings are listed under Security, Code scanning.
 on:
   schedule:
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
 
 env:
-  DOCKER_IMAGE: nature40/pimod
+  DOCKER_IMAGE: ghcr.io/nature40/pimod
 
 permissions:
   contents: read
@@ -20,6 +21,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
+      packages: read
       security-events: write
     outputs:
       release: ${{ steps.release.outputs.tag }}
@@ -38,8 +40,16 @@ jobs:
           echo "Newest release: ${tag:-none}"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
 
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       # Fails, and thereby marks the image as vulnerable, on a fixable finding
-      # of at least severity-cutoff.
+      # of at least severity-cutoff. It also fails when the image cannot be
+      # pulled, so a missing image is built as well.
       - name: Scan latest
         id: scan-latest
         continue-on-error: true
@@ -80,6 +90,9 @@ jobs:
   rebuild-latest:
     needs: scan
     if: needs.scan.outputs.vulnerable-latest == 'true'
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/dockerhub.yml
     with:
       ref: master
@@ -89,6 +102,9 @@ jobs:
   rebuild-release:
     needs: scan
     if: needs.scan.outputs.vulnerable-release == 'true'
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/dockerhub.yml
     with:
       ref: refs/tags/${{ needs.scan.outputs.release }}
@@ -100,6 +116,7 @@ jobs:
     needs: [scan, rebuild-release]
     permissions:
       contents: write
+      packages: read
     uses: ./.github/workflows/sbom.yml
     with:
       tag: ${{ needs.scan.outputs.release }}

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 - The Docker Hub overview is maintained in `DOCKERHUB.md` and updated on every push to master.
+- Docker images are also published to GitHub Container Registry as `ghcr.io/nature40/pimod`, with the same tags as on Docker Hub.
 
 ## [0.11.0] - 2026-12-03
 ### Added
