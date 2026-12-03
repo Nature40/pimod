@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    The title is `${VERSION} - ${YYYY-MM-DD}` and the description is the section from this `CHANGELOG.md`, both taken from the `## [X.Y.Z] - YYYY-MM-DD` headline.
 
 ## [Unreleased]
+### Added
+- The Docker Hub overview is maintained in `DOCKERHUB.md` and updated on every push to master.
 
 ## [0.11.0] - 2026-12-03
 ### Added

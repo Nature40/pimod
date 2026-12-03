@@ -81,3 +81,15 @@ jobs:
           platforms: linux/amd64,linux/arm64,linux/arm/v7
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      # The Docker Hub overview follows the default branch. Requires a token
+      # with read, write and delete scope.
+      - name: Update Docker Hub description
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ env.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ env.DOCKER_IMAGE }}
+          short-description: Reconfigure Raspberry Pi (and other ARM) SD card images with a Docker-like Pifile, run in QEMU.
+          readme-filepath: DOCKERHUB.md
