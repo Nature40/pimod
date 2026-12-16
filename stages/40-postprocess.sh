@@ -12,10 +12,18 @@ PUMP() {
   df -h "${CHROOT_MOUNT}"
 }
 
+# ZERO zeroes the free space of the root filesystem. Free blocks are discarded,
+# which leaves holes in the image file. If that is not possible, the free space
+# is filled with zeros instead.
+#
+# Usage: ZERO
 ZERO() {
-  echo -e "\033[0;32m### ZERO; filling the filesystem with zeros...\033[0m"
-  zero_fill
-  # PIMOD_ZERO is defined in modules/bmap.sh
-  # shellcheck disable=SC2034  # read by bmap_create
+  echo -e "\033[0;32m### ZERO\033[0m"
+  if ! zero_trim "${CHROOT_MOUNT}"; then
+    echo -e "\033[0;36m### Notice: Free space cannot be discarded, filling it with zeros instead.\033[0m"
+    zero_fill "${CHROOT_MOUNT}"
+  fi
+  # PIMOD_ZERO is defined in modules/zero.sh
+  # shellcheck disable=SC2034  # read by SHRINK and bmap_create
   PIMOD_ZERO=1
 }

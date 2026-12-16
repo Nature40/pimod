@@ -171,6 +171,29 @@ SHRINK() {
     return 12
   fi
 
+  # resize2fs moves blocks from the end of the filesystem into free space, so
+  # free space is discarded afterwards. Filling it with zeros is slow, so it
+  # is only the fallback if ZERO was used.
+  local mnt
+  mnt=$(mktemp -d)
+  if ! mount "${loop_device}" "${mnt}"; then
+    echo -e "\033[0;31m### Error: Mounting ${loop_device} failed.\033[0m"
+    rmdir "${mnt}"
+    umount_image "${loop}"
+    return 14
+  fi
+  if ! zero_trim "${mnt}"; then
+    # PIMOD_ZERO is defined in modules/zero.sh
+    if [ "${PIMOD_ZERO}" -eq 1 ]; then
+      echo -e "\033[0;36m### Notice: Free space cannot be discarded, filling it with zeros instead.\033[0m"
+      zero_fill "${mnt}"
+    else
+      echo -e "\033[0;36m### Notice: Free space cannot be discarded.\033[0m"
+    fi
+  fi
+  umount "${mnt}"
+  rmdir "${mnt}"
+
   umount_image "${loop}"
 
   # Calculate new partition size in sectors

@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docker images are also published to GitHub Container Registry as `ghcr.io/nature40/pimod`, with the same tags as on Docker Hub.
 - `--bmap` (and the action's `bmap` input) creates a block map of the image as `IMAGE.bmap`, so that `bmaptool` and other flashing tools only write blocks that hold data. The image's content does not change. `bmaptool` is included in the Docker image.
 
+### Changed
+- `ZERO` discards free space with `fstrim` instead of filling it with zeros, which is much faster and leaves holes in the image file. It falls back to filling with zeros if discard is not supported, e.g., for block devices or on Docker Desktop's file sharing.
+- `SHRINK` discards free space after resizing the filesystem, so blocks moved by `resize2fs` do not leave data behind.
+- Copied images keep their holes and take up less disk space.
+
 ## [0.11.0] - 2026-12-03
 ### Added
 - `FROM`, `INCLUDE` and `INSTALL` accept `s3://BUCKET/KEY` URLs. They are signed with the standard `AWS_*` environment variables and downloaded with curl, so no S3 client is needed.

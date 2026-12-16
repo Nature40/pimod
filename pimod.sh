@@ -24,6 +24,7 @@ SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_SOURCE")" >/dev/null && pwd)"
 . "$SCRIPT_DIR/modules/qemu.sh"
 . "$SCRIPT_DIR/modules/resolv_conf.sh"
 . "$SCRIPT_DIR/modules/workdir.sh"
+. "$SCRIPT_DIR/modules/zero.sh"
 
 show_help() {
   cat <<EOF

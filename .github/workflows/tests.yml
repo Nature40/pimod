@@ -85,6 +85,27 @@ jobs:
       - name: Create bmaps
         run: sudo tests/bmap.sh
 
+  test-zero:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binfmt-support fdisk file kpartx lsof units
+          sudo apt-get install -y qemu-user-static || sudo apt-get install -y qemu-user-binfmt
+        shell: bash
+
+      - name: ZERO and SHRINK images
+        run: sudo tests/zero.sh
+
   test-install:
     runs-on: ${{ matrix.os }}
 

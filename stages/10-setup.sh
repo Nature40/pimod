@@ -33,8 +33,10 @@ post_stage() {
     return 0
   fi
 
+  # Holes in the source image stay holes, and runs of zeros become holes, so
+  # the copy only takes up the disk space of its data.
   echo "Copying ${SOURCE_IMG} to ${DEST_IMG}."
-  cp "${SOURCE_IMG}" "${DEST_IMG}"
+  cp --sparse=always "${SOURCE_IMG}" "${DEST_IMG}"
 }
 
 # FROM sets the SOURCE_IMG variable to a target. This might be a local file or

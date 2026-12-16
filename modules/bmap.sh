@@ -4,9 +4,6 @@ if [ -z "${PIMOD_BMAP+x}" ]; then
   PIMOD_BMAP=0
 fi
 
-# PIMOD_ZERO is set by ZERO, so that bmap_create can hint at it otherwise.
-PIMOD_ZERO=0
-
 # bmap_check fails if a block map cannot be created for the given destination.
 # It runs before the image is written, so a build does not fail at its end.
 # Usage: bmap_check DEST_IMG
@@ -26,7 +23,8 @@ bmap_create() {
 
   echo -e "\033[0;32m### BMAP ${1}.bmap\033[0m"
 
-  if [ "${PIMOD_ZERO}" -eq 0 ]; then
+  # PIMOD_ZERO is defined in modules/zero.sh
+  if [ "${PIMOD_ZERO:-0}" -eq 0 ]; then
     echo -e "\033[0;36m### Hint: Use ZERO, so that unused space in the root filesystem is left out of the bmap.\033[0m"
   fi
 

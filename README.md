@@ -383,9 +383,12 @@ The cache grows without limit; run `apt-get autoclean` while it is mounted or de
 
 #### 4. Postprocess Stage
 ##### `ZERO`
-`ZERO` fills unused space in the filesystem with zeros.
+`ZERO` turns unused space in the root filesystem into zeros.
 This allows for better compression of the resulting image, resulting in smaller image files.
 Useful when creating images for distribution, and to leave unused space out of a [block map](#block-maps).
+
+For image files, pimod discards the free blocks with `fstrim`, which is fast and leaves holes in the image file, so free space takes up no disk space.
+If discard is not supported, e.g., for images on Docker Desktop's file sharing on macOS, or for block devices, free space is filled with zeros instead, which writes all of it.
 
 #### 5. Finalize Stage
 ##### `SHRINK [SIZE]`
@@ -404,6 +407,9 @@ SHRINK          # Shrink to minimum size + 5% buffer
 SHRINK 2G       # Shrink to exactly 2GB (if possible)
 SHRINK 500M     # Shrink to exactly 500MB (if possible)
 ```
+
+After shrinking, free space in the filesystem is discarded, as resizing moves data blocks.
+If discard is not supported, free space is only filled with zeros if `ZERO` was used before.
 
 Note: `SHRINK` cannot be used with block devices, only image files.
 
