@@ -17,6 +17,12 @@ inputs:
       are not passed, as pimod runs via sudo.
     required: false
     default: ''
+  bmap:
+    description: >-
+      Create a block map (bmap) of the image as IMAGE.bmap, which lets bmaptool skip unused blocks
+      when flashing. Use ZERO in the Pifile to leave unused space out of the map.
+    required: false
+    default: 'false'
 runs:
   using: "composite"
   steps:
@@ -25,6 +31,9 @@ runs:
     - run: sudo apt-get install -y binfmt-support curl exfatprogs fdisk file git kpartx rsync unzip p7zip-full xz-utils units
       shell: bash
     - run: sudo apt-get install -y qemu-user-static || sudo apt-get install -y qemu-user-binfmt
+      shell: bash
+    - if: inputs.bmap == 'true'
+      run: sudo apt-get install -y bmaptool
       shell: bash
     - run: |
         names=()
@@ -44,9 +53,15 @@ runs:
         done <<< "$PIMOD_ENVIRONMENT"
         unset PIMOD_ENVIRONMENT
 
+        options=()
+        if [[ "$PIMOD_BMAP" == "true" ]]; then
+          options+=(--bmap)
+        fi
+
         preserve=$(IFS=,; echo "${names[*]}")
-        sudo ${preserve:+--preserve-env="$preserve"} "$GITHUB_ACTION_PATH/pimod.sh" "$PIMOD_PIFILE"
+        sudo ${preserve:+--preserve-env="$preserve"} "$GITHUB_ACTION_PATH/pimod.sh" "${options[@]}" "$PIMOD_PIFILE"
       shell: bash
       env:
         PIMOD_ENVIRONMENT: ${{ inputs.environment }}
         PIMOD_PIFILE: ${{ inputs.pifile }}
+        PIMOD_BMAP: ${{ inputs.bmap }}

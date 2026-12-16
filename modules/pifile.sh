@@ -53,4 +53,8 @@ execute_pifile() {
 
     post_stage
   done
+
+  if [ "${PIMOD_BMAP}" -eq 1 ]; then
+    bmap_create "${DEST_IMG}"
+  fi
 }

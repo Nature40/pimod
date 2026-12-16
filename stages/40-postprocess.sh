@@ -15,4 +15,7 @@ PUMP() {
 ZERO() {
   echo -e "\033[0;32m### ZERO; filling the filesystem with zeros...\033[0m"
   zero_fill
+  # PIMOD_ZERO is defined in modules/bmap.sh
+  # shellcheck disable=SC2034  # read by bmap_create
+  PIMOD_ZERO=1
 }

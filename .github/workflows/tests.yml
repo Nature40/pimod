@@ -64,6 +64,27 @@ jobs:
       - name: SHRINK a ${{ matrix.label }} image to a given size
         run: sudo tests/shrink.sh ${{ matrix.label }} 120M
 
+  test-bmap:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binfmt-support bmaptool fdisk file kpartx lsof units
+          sudo apt-get install -y qemu-user-static || sudo apt-get install -y qemu-user-binfmt
+        shell: bash
+
+      - name: Create bmaps
+        run: sudo tests/bmap.sh
+
   test-install:
     runs-on: ${{ matrix.os }}
 
@@ -178,6 +199,10 @@ jobs:
         uses: ./
         with:
           pifile: examples/RPi-OpenWRT.Pifile
+          bmap: true
+
+      - name: The action created a bmap
+        run: test -r examples/RPi-OpenWRT.img.bmap
 
       - name: Run the action's environment test
         uses: ./

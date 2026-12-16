@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - The Docker Hub overview is maintained in `DOCKERHUB.md` and updated on every push to master.
 - Docker images are also published to GitHub Container Registry as `ghcr.io/nature40/pimod`, with the same tags as on Docker Hub.
+- `--bmap` (and the action's `bmap` input) creates a block map of the image as `IMAGE.bmap`, so that `bmaptool` and other flashing tools only write blocks that hold data. The image's content does not change. `bmaptool` is included in the Docker image.
 
 ## [0.11.0] - 2026-12-03
 ### Added

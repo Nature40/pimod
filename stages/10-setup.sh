@@ -4,6 +4,10 @@ post_stage() {
     return 1
   fi
 
+  if [ "${PIMOD_BMAP}" -eq 1 ]; then
+    bmap_check "${DEST_IMG}"
+  fi
+
   if [[ "${SOURCE_IMG}" == "${DEST_IMG}" ]]; then
     echo "Working inplace ${SOURCE_IMG}."
     return 0

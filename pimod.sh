@@ -11,6 +11,7 @@ while [ -h "$SCRIPT_SOURCE" ]; do
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SCRIPT_SOURCE")" >/dev/null && pwd)"
 
+. "$SCRIPT_DIR/modules/bmap.sh"
 . "$SCRIPT_DIR/modules/cache.sh"
 . "$SCRIPT_DIR/modules/chroot.sh"
 . "$SCRIPT_DIR/modules/env.sh"
@@ -29,6 +30,8 @@ show_help() {
 Usage: ${0} [Options] Pifile
 
 Options:
+  -b --bmap         Create a block map (bmap) of the image as IMAGE.bmap, which
+                    lets bmaptool skip unused blocks when flashing.
   -c --cache DEST   Define cache location.
   -d --debug        Debug on failure; run an interactive shell before tear down.
   -h --help         Print this help message.
@@ -50,6 +53,15 @@ main() {
 
   while :; do
     case "$1" in
+      -b|--bmap)
+        if ! command -v bmaptool >/dev/null; then
+          echo -e "\033[0;31m### Error: --bmap requires bmaptool.\033[0m"
+          exit 1
+        fi
+        # PIMOD_BMAP is defined in modules/bmap.sh
+        PIMOD_BMAP=1
+        ;;
+
       -c|--cache)
         [[ "$#" -le "2" ]] && (echo "Usage: $0 --cache DEST"; exit 1)
         # PIMOD_CACHE is defined in modules/from_remote.sh

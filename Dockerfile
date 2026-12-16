@@ -9,6 +9,7 @@ RUN bash
 RUN apt-get update && \
   apt-get install -y \
   binfmt-support \
+  bmaptool \
   curl \
   exfatprogs \
   e2fsprogs \

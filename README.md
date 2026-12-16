@@ -40,6 +40,8 @@ RUN apt-get install -y cowsay
 Usage: pimod.sh [Options] Pifile
 
 Options:
+  -b --bmap         Create a block map (bmap) of the image as IMAGE.bmap, which
+                    lets bmaptool skip unused blocks when flashing.
   -c --cache DEST   Define cache location.
   -d --debug        Debug on failure; run an interactive shell before tear down.
   -h --help         Print this help message.
@@ -54,6 +56,19 @@ Options:
                     be Docker's resolv.conf file.
   -t --trace        Trace each executed command for debugging.
 ```
+
+### Block Maps
+With `--bmap`, pimod writes a block map next to the image, e.g., `rpi.img.bmap` for `rpi.img`.
+It lists the parts of the image that hold data, so that [bmaptool](https://github.com/yoctoproject/bmaptool) (`bmaptool copy --bmap rpi.img.bmap rpi.img /dev/sdX`) and other flashing tools only write those and skip the rest.
+
+The map is created after all stages, so it matches the final image, including a `SHRINK`.
+pimod deallocates runs of zeros in the image file (`fallocate --dig-holes`) and maps everything else; the content of the image does not change.
+Unused space of the root filesystem is only left out if it holds zeros, so use `ZERO` in the Pifile for a small map.
+pimod prints a hint if `--bmap` is used without `ZERO`.
+
+`--bmap` requires `bmaptool` and only works for image files, not block devices.
+The filesystem holding the image has to report holes in files.
+This is the case for common Linux filesystems such as ext4, xfs or btrfs, natively or in Docker on Linux, but not for images on a bind mount of Docker Desktop on macOS or Windows, whose file sharing hides holes: there, creating the map fails.
 
 ### Docker
 #### Getting or Building the Docker Image
@@ -97,6 +112,7 @@ Of course, Docker isn't really necessary and pimod can also be used on, e.g., a 
 ```sh
 sudo apt-get install \
   binfmt-support \
+  bmaptool \
   curl \
   exfatprogs \
   fdisk \
@@ -153,6 +169,16 @@ Use the `NAME` form for secrets and multi-line values; `NAME=value` holds a sing
 ```
 
 Within the image, the variables are available to `RUN` commands, e.g., `RUN sh -c 'echo "$STATION_NAME" > /etc/hostname'`.
+
+With `bmap: true`, the action also creates a [block map](#block-maps) of the image:
+
+```yml
+      - name: Run pimod
+        uses: Nature40/pimod@HEAD
+        with:
+          pifile: Pifile
+          bmap: true
+```
 
 ## Pifile
 The Pifile contains commands to modify the image.
@@ -359,7 +385,7 @@ The cache grows without limit; run `apt-get autoclean` while it is mounted or de
 ##### `ZERO`
 `ZERO` fills unused space in the filesystem with zeros.
 This allows for better compression of the resulting image, resulting in smaller image files.
-Useful when creating images for distribution.
+Useful when creating images for distribution, and to leave unused space out of a [block map](#block-maps).
 
 #### 5. Finalize Stage
 ##### `SHRINK [SIZE]`
