@@ -61,7 +61,10 @@ jobs:
           output-format: sarif
           output-file: latest.sarif
 
+      # A failed upload, e.g., of an empty SARIF file when the image cannot be
+      # pulled, must not fail the job, as that would skip the rebuilds.
       - name: Upload findings for latest
+        continue-on-error: true
         if: ${{ !cancelled() && hashFiles('latest.sarif') != '' }}
         uses: github/codeql-action/upload-sarif@v4
         with:
@@ -81,6 +84,7 @@ jobs:
           output-file: release.sarif
 
       - name: Upload findings for ${{ steps.release.outputs.tag }}
+        continue-on-error: true
         if: ${{ !cancelled() && hashFiles('release.sarif') != '' }}
         uses: github/codeql-action/upload-sarif@v4
         with:

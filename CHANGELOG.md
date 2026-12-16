@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    The title is `${VERSION} - ${YYYY-MM-DD}` and the description is the section from this `CHANGELOG.md`, both taken from the `## [X.Y.Z] - YYYY-MM-DD` headline.
 
 ## [Unreleased]
+### Fixed
+- The Docker image includes the latest Debian security updates, also for packages of the base image.
+- The nightly scan of the Docker images rebuilds them again. A release image that could not be scanned made the scan fail before, which skipped the rebuilds.
 
 ## [0.12.0] - 2026-12-16
 ### Added
